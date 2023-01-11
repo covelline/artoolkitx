@@ -459,11 +459,13 @@ AR2VideoParamAndroidT *ar2VideoOpenAsyncAndroid(const char *config, void (*callb
         }
     }
 
+#if USE_CPARAM_SEARCH
 	// Initialisation required before cparamSearch can be used.
     if (cparamSearchInit(cacheDir ? cacheDir : "cparam_cache", cacheInitDir ? cacheInitDir : "cparam_cache", false, csdu, csat) < 0) {
         ARLOGe("Unable to initialise cparamSearch.\n");
         goto bail;
     };
+#endif
 
     // Initial state.
     vid->pixelFormat = AR_PIXEL_FORMAT_INVALID;
@@ -752,9 +754,11 @@ bail2:
 bail1:
     pthread_mutex_destroy(&vid->frameLock);
     free(vid->device_id);
+#if USE_CPARAM_SEARCH
     if (cparamSearchFinal() < 0) {
         ARLOGe("Unable to finalise cparamSearch.\n");
     }
+#endif
 bail:
     free(vid);
     vid = NULL;
@@ -807,10 +811,11 @@ int ar2VideoCloseAndroid(AR2VideoParamAndroidT *vid)
 	pthread_mutex_destroy(&(vid->frameLock));
     free(vid->name);
     free(vid->device_id);
+#if USE_CPARAM_SEARCH
     if (cparamSearchFinal() < 0) {
         ARLOGe("Unable to finalise cparamSearch.\n");
     }
-
+#endif
     free(vid);
 
     return 0;
@@ -1076,12 +1081,13 @@ int ar2VideoGetParamiAndroid(AR2VideoParamAndroidT *vid, int paramName, int *val
 int ar2VideoSetParamiAndroid(AR2VideoParamAndroidT *vid, int paramName, int  value)
 {
     if (!vid) return (-1); // Sanity check.
-
+#if USE_CPARAM_SEARCH
     switch (paramName) {
         case AR_VIDEO_PARAM_ANDROID_INTERNET_STATE: return (cparamSearchSetInternetState(value)); break;
         default:
             return (-1);
     }
+#endif
     return (0);
 }
 
@@ -1161,6 +1167,7 @@ int ar2VideoSetParamsAndroid(AR2VideoParamAndroidT *vid, const int paramName, co
     return (0);
 }
 
+#if USE_CPARAM_SEARCH
 static void cparamSeachCallback(CPARAM_SEARCH_STATE state, float progress, const ARParam *cparam, void *userdata)
 {
     int final = false;
@@ -1216,5 +1223,6 @@ int ar2VideoGetCParamAsyncAndroid(AR2VideoParamAndroidT *vid, void (*callback)(c
 
     return (0);
 }
+#endif
 
 #endif // ARVIDEO_INPUT_ANDROID
